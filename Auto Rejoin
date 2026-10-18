@@ -1,4 +1,3 @@
-
 --[[
     Ambatukam Rejoin v3
     Fast Network Error Recovery
@@ -17,8 +16,8 @@ local placeId = game.PlaceId
 
 -- Configuration
 local CHECK_INTERVAL = 0.25
-local RETRY_INTERVAL = 0.5
-local MAX_RETRIES = 5
+local RETRY_INTERVAL = 1
+local MAX_RETRIES = 10
 
 local active = true
 local reconnecting = false
