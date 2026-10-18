@@ -17,7 +17,7 @@ local placeId = game.PlaceId
 
 -- Configuration
 local CHECK_INTERVAL = 0.25
-local RETRY_INTERVAL = 0.5
+local RETRY_INTERVAL = 0.1
 local MAX_RETRIES = 5
 
 local active = true
