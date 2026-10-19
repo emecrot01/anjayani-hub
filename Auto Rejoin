@@ -5,7 +5,7 @@
     Delta Mobile
 ]]
 
-repeat task.wait(0.5) until game:IsLoaded()
+repeat task.wait(1) until game:IsLoaded()
 
 local Players = game:GetService("Players")
 local CoreGui = game:GetService("CoreGui")
@@ -14,7 +14,7 @@ local TeleportService = game:GetService("TeleportService")
 local Player = Players.LocalPlayer
 local PlaceId = game.PlaceId
 
-local RETRY_DELAY = 2
+local RETRY_DELAY = 0.5
 
 local reconnecting = false
 local teleportPending = false
