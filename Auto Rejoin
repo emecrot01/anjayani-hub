@@ -1,150 +1,100 @@
+
 --[[
-    Ambatukam Rejoin v3
-    Fast Network Error Recovery
+    Ambatukam Rejoin V5
+    Minimal Auto Reconnect
     Delta Mobile
 ]]
 
-repeat task.wait(0.25) until game:IsLoaded()
+repeat task.wait(0.5) until game:IsLoaded()
 
 local Players = game:GetService("Players")
 local CoreGui = game:GetService("CoreGui")
 local TeleportService = game:GetService("TeleportService")
-local GuiService = game:GetService("GuiService")
 
-local player = Players.LocalPlayer
-local placeId = game.PlaceId
+local Player = Players.LocalPlayer
+local PlaceId = game.PlaceId
 
--- Configuration
-local CHECK_INTERVAL = 0.25
-local RETRY_INTERVAL = 1
-local MAX_RETRIES = 10
+local RETRY_DELAY = 2
 
-local active = true
 local reconnecting = false
-local teleportStarted = false
-local retryCount = 0
+local teleportPending = false
 
-print("[Ambatukam] Rejoin system active")
-
--- Find Roblox error prompt recursively
-local function getErrorPrompt()
-    local promptGui = CoreGui:FindFirstChild("RobloxPromptGui")
-    if not promptGui then
-        return nil
-    end
-
-    local overlay = promptGui:FindFirstChild("promptOverlay", true)
-    if not overlay then
-        return nil
-    end
-
-    for _, obj in ipairs(overlay:GetDescendants()) do
-        if obj.Name == "ErrorPrompt"
-            and obj:IsA("GuiObject") then
-
-            local visible = obj.Visible
-            local parent = obj.Parent
-
-            while visible and parent and parent ~= promptGui do
-                if parent:IsA("GuiObject") then
-                    visible = parent.Visible
-                elseif parent:IsA("ScreenGui") then
-                    visible = parent.Enabled
-                end
-
-                parent = parent.Parent
-            end
-
-            if visible then
-                return obj
-            end
-        end
-    end
-
-    return nil
-end
-
-local function isErrorPromptVisible()
-    return getErrorPrompt() ~= nil
-end
-
-local function startReconnect()
-    if reconnecting or not active or teleportStarted then
+local function reconnect()
+    if reconnecting then
         return
     end
 
     reconnecting = true
-    retryCount = 0
 
     task.spawn(function()
-        print("[Ambatukam] Network error detected")
+        while reconnecting do
+            if not teleportPending then
+                teleportPending = true
 
-        while active
-            and not teleportStarted
-            and isErrorPromptVisible()
-            and retryCount < MAX_RETRIES do
+                print("[Ambatukam] Trying to reconnect...")
 
-            retryCount += 1
+                local ok, err = pcall(function()
+                    TeleportService:Teleport(PlaceId, Player)
+                end)
 
-            print(string.format(
-                "[Ambatukam] Reconnect attempt %d/%d",
-                retryCount,
-                MAX_RETRIES
-            ))
-
-            local ok, err = pcall(function()
-                TeleportService:Teleport(placeId, player)
-            end)
-
-            if not ok then
-                warn("[Ambatukam] Teleport request failed:", err)
+                if not ok then
+                    warn("[Ambatukam] Teleport failed:", err)
+                    teleportPending = false
+                end
             end
 
-            task.wait(RETRY_INTERVAL)
+            task.wait(RETRY_DELAY)
         end
-
-        if retryCount >= MAX_RETRIES and isErrorPromptVisible() then
-            warn("[Ambatukam] Retry limit reached")
-        end
-
-        reconnecting = false
     end)
 end
 
--- Monitor error UI
-task.spawn(function()
-    while active and not teleportStarted do
-        if isErrorPromptVisible() then
-            startReconnect()
-        end
+-- Detect Roblox error prompt
+local function watchPrompt()
+    local promptGui = CoreGui:WaitForChild("RobloxPromptGui")
+    local overlay = promptGui:WaitForChild("promptOverlay")
 
-        task.wait(CHECK_INTERVAL)
+    local function checkPrompt(obj)
+        if obj.Name == "ErrorPrompt" then
+            print("[Ambatukam] ErrorPrompt detected")
+            reconnect()
+        end
+    end
+
+    overlay.ChildAdded:Connect(checkPrompt)
+
+    -- Handle prompt that already exists
+    for _, obj in ipairs(overlay:GetChildren()) do
+        checkPrompt(obj)
+    end
+end
+
+task.spawn(function()
+    local ok, err = pcall(watchPrompt)
+
+    if not ok then
+        warn("[Ambatukam] Prompt watcher error:", err)
     end
 end)
 
--- Monitor Roblox error messages
-pcall(function()
-    GuiService.ErrorMessageChanged:Connect(function(message)
-        if message and message ~= "" then
-            print("[Ambatukam] Error message changed")
+-- Allow retry when teleport fails
+TeleportService.TeleportInitFailed:Connect(function(player, result, message)
+    if player ~= Player then
+        return
+    end
 
-            task.defer(function()
-                if isErrorPromptVisible() then
-                    startReconnect()
-                end
-            end)
-        end
-    end)
+    warn("[Ambatukam] Teleport failed:", result, message)
+    teleportPending = false
 end)
 
--- Stop retrying once teleport begins
-player.OnTeleport:Connect(function(state)
+Player.OnTeleport:Connect(function(state)
     print("[Ambatukam] Teleport state:", state.Name)
 
-    if state == Enum.TeleportState.Started
+    if state == Enum.TeleportState.Failed then
+        teleportPending = false
+    elseif state == Enum.TeleportState.Started
         or state == Enum.TeleportState.InProgress then
-
-        teleportStarted = true
-        active = false
+        reconnecting = false
     end
 end)
+
+print("[Ambatukam] V5 active")
