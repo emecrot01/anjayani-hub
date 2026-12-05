@@ -838,15 +838,15 @@ TabSell:CreateToggle({
 
                         -- CODE 1
                         SellCompany(3)
-                        if not CompanyWait(180) then break end
+                        if not CompanyWait(60) then break end
 
                         -- CODE 2
                         SellCompany(2)
-                        if not CompanyWait(180) then break end
+                        if not CompanyWait(60) then break end
 
                         -- CODE 3
                         SellCompany(1)
-                        if not CompanyWait(180) then break end
+                        if not CompanyWait(60) then break end
 
                     end
                 end
