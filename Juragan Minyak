@@ -1,0 +1,2291 @@
+-- Booting Rayfield UI Library
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+-- Notif Startup
+Rayfield:Notify({
+    Title = "Sabar Bngst🗿🖕🏻",
+    Content = "Lagi Loading",
+    Duration = 3,
+})
+
+-- Window
+local Window = Rayfield:CreateWindow({
+    Name = "Mammoth Oil Empire 🏭🛢️",
+    LoadingTitle = "Oil Empire 🏭🛢️",
+    LoadingSubtitle = "🛢️ Aku Sang Juragan Minyak 🛢️",
+    ConfigurationSaving = {
+        Enabled = false
+    }
+})
+
+-- Services
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local VirtualUser = game:GetService("VirtualUser")
+
+-- TAB Home 🏠
+local TabHome = Window:CreateTab("Home 🏠")
+
+TabHome:CreateLabel("Oil Empire V2.1 🏭🛢️")
+
+TabHome:CreateSection("Changelog")
+
+TabHome:CreateParagraph({
+    Title = "Oil Empire V2.1 🏭🛢️",
+    Content = [[
+🎉 Fitur Yang Tersedia:
+
+• Auto Farm 🛢️
+-Timer Collect Oil & Energy 🛢️⚡
+-Auto Collect Oil & Energy 🛢️⚡
+-Auto Claim Secret Door Oil 🛢️🚪
+
+• Auto Sell 💰 
+-Checking Global Oil Price 💰🛢️
+-My Oil 🛢️
+-Selling Oil 🛢️💰 (Selling Oil With Slider System)
+-Oil Online Selling 📱🌐
+-Company Selling 🏢🛢️
+
+• Teleport 📍
+-Black Market 🏪🏴‍☠️
+-Backroom 🚪☣️
+
+• Shopping 
+-Drill Shop ⛏️
+-Refinery Shop 🏭
+-Mystery Shop 🔮
+-Black Market 🏪🏴‍☠️
+
+• Webhooks
+-Player Crash Detector 👤🟢
+
+• Misc 🛠️
+-Walk Speed 👟⚡
+-Instant Interact ⚡
+-Show Pings & FPS 📡⚡
+-Show Coordinate 📍
+
+• FPS Booster⚡
+-Ya nge boost FPS, apalagi selain itu?🗿
+   ]]
+})
+
+-- Anti AFK
+TabHome:CreateSection("⏰ Anti AFK")
+
+TabHome:CreateParagraph({
+    Title = "Anti Turu ⏰",
+    Content = "AON 🟢"
+})
+
+-- Trigger bawaan Roblox
+LocalPlayer.Idled:Connect(function()
+    VirtualUser:CaptureController()
+    VirtualUser:ClickButton2(Vector2.new())
+end)
+
+-- Loop cadangan
+task.spawn(function()
+    while true do
+        task.wait(600)
+
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end
+end)
+
+-- TAB Farm 🏭
+local TabFarm = Window:CreateTab("Auto Farm 🏭")
+
+TabFarm:CreateSection("Oil Collection")
+
+local AutoCollect = false
+local CollectThread = nil
+
+local CollectDelay = 0
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Workspace = game:GetService("Workspace")
+
+local TouchParts = {}
+
+local function getHRP()
+    local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    return char:WaitForChild("HumanoidRootPart")
+end
+
+local function isTouchPart(v)
+    return v:IsA("BasePart") and v:FindFirstChildOfClass("TouchTransmitter")
+end
+
+-- cache awal
+for _, v in ipairs(Workspace:GetDescendants()) do
+    if isTouchPart(v) then
+        table.insert(TouchParts, v)
+    end
+end
+
+Workspace.DescendantAdded:Connect(function(v)
+    if isTouchPart(v) then
+        table.insert(TouchParts, v)
+    end
+end)
+
+Workspace.DescendantRemoving:Connect(function(v)
+    for i = #TouchParts, 1, -1 do
+        if TouchParts[i] == v then
+            table.remove(TouchParts, i)
+        end
+    end
+end)
+
+-- SLIDER DELAY
+TabFarm:CreateSlider({
+    Name = "Collect Delay ⏱️",
+    Range = {0, 10},
+    Increment = 0.1,
+    CurrentValue = 0,
+    Flag = "CollectDelay",
+    Callback = function(Value)
+        CollectDelay = tonumber(Value) or 0
+    end,
+})
+
+-- TOGGLE AUTO COLLECT
+TabFarm:CreateToggle({
+    Name = "Auto Collect 🛢️",
+    CurrentValue = false,
+    Flag = "AutoCollect",
+    Callback = function(Value)
+
+        AutoCollect = Value
+
+        if AutoCollect then
+
+            if CollectThread then
+                task.cancel(CollectThread)
+            end
+
+            CollectThread = task.spawn(function()
+
+                while AutoCollect do
+
+                    pcall(function()
+
+                        local HRP = getHRP()
+
+                        for i = 1, #TouchParts do
+
+                            if not AutoCollect then break end
+
+                            local v = TouchParts[i]
+
+                            if v and v.Parent then
+
+                                local dist = (HRP.Position - v.Position).Magnitude
+
+                                if dist < 100 then
+                                    firetouchinterest(HRP, v, 0)
+                                    task.wait(0.01)
+                                    firetouchinterest(HRP, v, 1)
+                                end
+                            end
+                        end
+
+                    end)
+
+                    task.wait(math.clamp(CollectDelay, 0, 10))
+                end
+            end)
+
+        else
+            AutoCollect = false
+
+            if CollectThread then
+                task.cancel(CollectThread)
+                CollectThread = nil
+            end
+        end
+    end,
+})
+
+-- Auto Collect Free Oil
+
+TabFarm:CreateSection("Free Oil 🆓🛢️")
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local VirtualInputManager = game:GetService("VirtualInputManager")
+
+local FreeOilEnabled = false
+local FreeOilThread = nil
+
+local FreeOilCooldown = 500
+local FreeOilBackgroundTransparency = 1
+
+local BackroomDoor = Vector3.new(-169.85, 34.94, -4790.30)
+local BlackMarketDoor = Vector3.new(9.67, -82.06, 140.92)
+
+-- COUNTDOWN UI
+local FreeOilGui = nil
+local FreeOilTimerText = nil
+local FreeOilUIUpdating = false
+local FreeOilNextCollectAt = nil
+
+-- GET CHARACTER
+local function GetHRP()
+    local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    return Character:WaitForChild("HumanoidRootPart")
+end
+
+-- CREATE UI
+local function CreateFreeOilUI()
+    if FreeOilGui then return end
+
+    FreeOilGui = Instance.new("ScreenGui")
+    FreeOilGui.Name = "FreeOilCountdownUI"
+    FreeOilGui.ResetOnSpawn = false
+    FreeOilGui.IgnoreGuiInset = true
+    FreeOilGui.Parent = game.CoreGui
+
+    local Main = Instance.new("Frame")
+    Main.Size = UDim2.new(0.42, 0, 0.28, 0)
+    Main.Position = UDim2.new(0, 5, 0, 5)
+    Main.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    Main.BackgroundTransparency = FreeOilBackgroundTransparency
+    Main.Active = true
+    Main.Draggable = true
+    Main.Parent = FreeOilGui
+
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0, 12)
+    Corner.Parent = Main
+
+    -- HEADER
+    local Header = Instance.new("TextLabel")
+    Header.Size = UDim2.new(0.65, -5, 0.3, 0)
+    Header.Position = UDim2.new(0, 8, 0, 5)
+    Header.BackgroundTransparency = 1
+    Header.Text = "FREE OIL 🆓🛢️"
+    Header.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Header.Font = Enum.Font.GothamBold
+    Header.TextSize = 20
+    Header.TextXAlignment = Enum.TextXAlignment.Left
+    Header.Parent = Main
+
+    -- RUNNING
+    local Status = Instance.new("TextLabel")
+    Status.Size = UDim2.new(0.35, -8, 0.3, 0)
+    Status.Position = UDim2.new(0.65, 0, 0, 5)
+    Status.BackgroundTransparency = 1
+    Status.Text = "ILMU HYTAM 😈"
+    Status.TextColor3 = Color3.fromRGB(0, 255, 100)
+    Status.Font = Enum.Font.GothamBold
+    Status.TextSize = 20
+    Status.TextXAlignment = Enum.TextXAlignment.Right
+    Status.Parent = Main
+
+    -- COUNTDOWN
+    FreeOilTimerText = Instance.new("TextLabel")
+    FreeOilTimerText.Size = UDim2.new(1, -10, 0.4, 0)
+    FreeOilTimerText.Position = UDim2.new(0, 5, 0.32, 0)
+    FreeOilTimerText.BackgroundTransparency = 1
+    FreeOilTimerText.Text = "NYOMOT OIL 🗿🛢️"
+    FreeOilTimerText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    FreeOilTimerText.Font = Enum.Font.GothamBold
+    FreeOilTimerText.TextSize = 32
+    FreeOilTimerText.TextXAlignment = Enum.TextXAlignment.Center
+    FreeOilTimerText.Parent = Main
+
+    -- NEXT COLLECT
+    local NextLabel = Instance.new("TextLabel")
+    NextLabel.Size = UDim2.new(1, -10, 0.2, 0)
+    NextLabel.Position = UDim2.new(0, 5, 0.75, 0)
+    NextLabel.BackgroundTransparency = 1
+    NextLabel.Text = "KSABAR CD 🗿"
+    NextLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    NextLabel.Font = Enum.Font.GothamBold
+    NextLabel.TextSize = 20
+    NextLabel.TextXAlignment = Enum.TextXAlignment.Center
+    NextLabel.Parent = Main
+
+    -- UPDATE COUNTDOWN
+    FreeOilUIUpdating = true
+
+    task.spawn(function()
+        while FreeOilUIUpdating and FreeOilGui and FreeOilTimerText do
+
+            if FreeOilNextCollectAt then
+                local Remaining = math.max(
+                    0,
+                    math.ceil(FreeOilNextCollectAt - os.clock())
+                )
+
+                local Minutes = math.floor(Remaining / 60)
+                local Seconds = Remaining % 60
+
+                FreeOilTimerText.Text = string.format(
+                    "%02d:%02d",
+                    Minutes,
+                    Seconds
+                )
+            else
+                FreeOilTimerText.Text = "COLLECTING"
+            end
+
+            task.wait(0.1)
+        end
+    end)
+end
+
+-- REMOVE UI
+local function RemoveFreeOilUI()
+    FreeOilUIUpdating = false
+    FreeOilNextCollectAt = nil
+
+    if FreeOilGui then
+        FreeOilGui:Destroy()
+        FreeOilGui = nil
+        FreeOilTimerText = nil
+    end
+end
+
+-- PRESS E 3X
+local function PressE()
+
+    for i = 1, 3 do
+
+        if not FreeOilEnabled then break end
+
+        VirtualInputManager:SendKeyEvent(
+            true,
+            Enum.KeyCode.E,
+            false,
+            game
+        )
+
+        task.wait(0.5)
+
+        VirtualInputManager:SendKeyEvent(
+            false,
+            Enum.KeyCode.E,
+            false,
+            game
+        )
+
+        -- COOLDOWN ANTAR INPUT
+        if i < 3 then
+            task.wait(0.5)
+        end
+    end
+end
+
+-- RUN FREE OIL
+local function RunFreeOil(OriginalPosition)
+
+    local Success, ErrorMessage = pcall(function()
+
+        task.wait(2)
+        if not FreeOilEnabled then return end
+
+        -- TP BACKROOM
+        GetHRP().CFrame = CFrame.new(BackroomDoor)
+
+        task.wait(3.5)
+        if not FreeOilEnabled then return end
+
+        -- PRESS E 3X
+        PressE()
+
+        task.wait(5)
+        if not FreeOilEnabled then return end
+
+        -- TP BLACK MARKET
+        GetHRP().CFrame = CFrame.new(BlackMarketDoor)
+
+        task.wait(3.5)
+        if not FreeOilEnabled then return end
+
+        -- PRESS E 3X
+        PressE()
+
+        task.wait(5)
+        if not FreeOilEnabled then return end
+
+        -- RETURN ORIGINAL POSITION
+        GetHRP().CFrame = OriginalPosition
+    end)
+
+    if not Success then
+        warn("[FREE OIL] ERROR:", ErrorMessage)
+
+        if FreeOilEnabled then
+            pcall(function()
+                GetHRP().CFrame = OriginalPosition
+            end)
+        end
+    end
+
+    return Success
+end
+
+-- TOGGLE
+TabFarm:CreateToggle({
+    Name = "Auto Collect Oil 🛢️",
+    CurrentValue = false,
+    Flag = "FreeOilToggle",
+
+    Callback = function(Value)
+
+        FreeOilEnabled = Value
+
+        if FreeOilEnabled then
+
+            if FreeOilThread then
+                task.cancel(FreeOilThread)
+                FreeOilThread = nil
+            end
+
+            local OriginalPosition = GetHRP().CFrame
+
+            FreeOilNextCollectAt = nil
+            CreateFreeOilUI()
+
+            FreeOilThread = task.spawn(function()
+
+                while FreeOilEnabled do
+
+                    -- COLLECTING
+                    FreeOilNextCollectAt = nil
+
+                    local Success = RunFreeOil(OriginalPosition)
+
+                    if not FreeOilEnabled then break end
+
+                    -- START COOLDOWN ONLY AFTER SUCCESS
+                    if Success then
+
+                        FreeOilNextCollectAt = os.clock() + FreeOilCooldown
+
+                        while FreeOilEnabled
+                        and os.clock() < FreeOilNextCollectAt do
+                            task.wait(0.1)
+                        end
+
+                    else
+                        -- ERROR: RETRY AFTER 5 SECONDS
+                        task.wait(5)
+                    end
+                end
+            end)
+
+        else
+
+            FreeOilEnabled = false
+
+            if FreeOilThread then
+                task.cancel(FreeOilThread)
+                FreeOilThread = nil
+            end
+
+            pcall(function()
+                VirtualInputManager:SendKeyEvent(
+                    false,
+                    Enum.KeyCode.E,
+                    false,
+                    game
+                )
+            end)
+
+            RemoveFreeOilUI()
+        end
+    end,
+})
+
+-- TAB Sell 💰
+local TabSell = Window:CreateTab("Sell 💰")
+
+TabSell:CreateSection("Oil Selling")
+
+-- SETTINGS
+local SellOil = false
+local SellPrice = 10
+
+-- SELL REMOTE (EXACT REMOTE)
+local SellRemote = game:GetService("ReplicatedStorage")
+    :WaitForChild("Packages")
+    :WaitForChild("Knit")
+    :WaitForChild("Services")
+    :WaitForChild("BaseService")
+    :WaitForChild("RE")
+    :WaitForChild("SellGas")
+
+-- GLOBAL OIL PRICE PARAGRAPH
+local GlobalPriceParagraph = TabSell:CreateParagraph({
+    Title = "Global Oil Price 🛢️💰",
+    Content = "$0"
+})
+
+-- MY OIL PARAGRAPH
+local MyOilParagraph = TabSell:CreateParagraph({
+    Title = "My Oil 👤🛢️",
+    Content = "0"
+})
+
+-- SLIDER
+TabSell:CreateSlider({
+    Name = "Oil Price 💰",
+    Range = {10, 15},
+    Increment = 1,
+    Suffix = "$",
+    CurrentValue = 10,
+    Flag = "OilPriceSlider",
+    Callback = function(Value)
+        SellPrice = Value
+    end,
+})
+
+-- UPDATE GLOBAL OIL PRICE
+task.spawn(function()
+
+    while true do
+
+        pcall(function()
+
+            local globalPrice = game:GetService("ReplicatedStorage").GasPrice.Value
+
+            GlobalPriceParagraph:Set({
+                Title = "Global Oil Price",
+                Content = "$" .. tostring(globalPrice)
+            })
+
+        end)
+
+        task.wait(0.3)
+    end
+end)
+
+-- UPDATE MY OIL
+task.spawn(function()
+
+    while true do
+
+        pcall(function()
+
+            local myOil = game.Players.LocalPlayer.leaderstats.Gasoline.Value
+
+            MyOilParagraph:Set({
+                Title = "My Oil",
+                Content = tostring(myOil)
+            })
+
+        end)
+
+        task.wait(0.2)
+    end
+end)
+
+-- AUTO SELL TOGGLE
+TabSell:CreateToggle({
+    Name = "Sell Oil 💰🛢️",
+    CurrentValue = false,
+    Flag = "SellOilToggle",
+
+    Callback = function(Value)
+
+        SellOil = Value
+
+        if SellOil then
+
+            task.spawn(function()
+
+                while SellOil do
+
+                    pcall(function()
+
+                        local globalPrice = game:GetService("ReplicatedStorage").GasPrice.Value
+                        local myOil = game.Players.LocalPlayer.leaderstats.Gasoline.Value
+
+                        -- SELL IMMEDIATE WHEN CONDITION MET
+                        if globalPrice >= SellPrice and myOil > 0 then
+                            SellRemote:FireServer()
+                        end
+
+                    end)
+
+                    task.wait() -- minimal yield biar gak freeze loop
+                end
+            end)
+        end
+    end,
+})
+
+TabSell:CreateSection("Oil Phone Selling 📱🌐")
+
+local OnlineSellingEnabled = false
+local OnlineSellingProcessing = false
+local LastFingerprint = ""
+local AcceptPrice = 20
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local VIM = game:GetService("VirtualInputManager")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+local Messages = PlayerGui
+    :WaitForChild("Misc")
+    :WaitForChild("Phone")
+    .CanvasGroup.Main.Messages
+
+-- SLIDER
+TabSell:CreateSlider({
+    Name = "Minimum Accept Price 💰",
+    Range = {18, 30},
+    Increment = 1,
+    Suffix = "$",
+    CurrentValue = 20,
+    Flag = "OnlineSellingAcceptPrice",
+    Callback = function(Value)
+        AcceptPrice = Value
+    end,
+})
+
+local function GetFingerprint()
+    local Result = {}
+
+    for _, Name in ipairs({"Message1", "Message2", "Message3"}) do
+        local Message = Messages:FindFirstChild(Name)
+        local Label = Message and Message:FindFirstChild("Label")
+
+        table.insert(Result, Label and Label.Text or "")
+    end
+
+    return table.concat(Result, "|")
+end
+
+local function ExtractPrice(Text)
+    if not Text or Text == "" then
+        return nil
+    end
+
+    local Lower = string.lower(Text)
+    local Position = string.find(Lower, "base it on", 1, true)
+        or string.find(Lower, "basing it on", 1, true)
+
+    if not Position then
+        return nil
+    end
+
+    local OfferText = string.sub(Lower, Position)
+    local Number = string.match(OfferText, "%$%s*([%d,]+%.?%d*)")
+
+    if not Number then
+        return nil
+    end
+
+    return tonumber((Number:gsub(",", "")))
+end
+
+local function SendDecision(Price)
+    local X, Y
+    local Decision
+
+    if Price >= AcceptPrice then
+        X, Y = 683, 249
+        Decision = "Accept"
+    else
+        X, Y = 680, 282
+        Decision = "Reject"
+    end
+
+    VIM:SendMouseButtonEvent(X, Y, 0, true, game, 0)
+    task.wait(0.15)
+    VIM:SendMouseButtonEvent(X, Y, 0, false, game, 0)
+
+    return Decision
+end
+
+local function ProcessPhone()
+    OnlineSellingProcessing = true
+
+    task.wait(5)
+
+    local Price = nil
+    local StartTime = os.clock()
+
+    while os.clock() - StartTime < 3 do
+        local Message3 = Messages:FindFirstChild("Message3")
+        local Label = Message3 and Message3:FindFirstChild("Label")
+
+        if Label then
+            local FoundPrice = ExtractPrice(Label.Text)
+
+            if FoundPrice then
+                Price = FoundPrice
+            end
+        end
+
+        task.wait(0.1)
+    end
+
+    if Price then
+        local Decision = SendDecision(Price)
+        print("Price:", Price, "| Decision:", Decision)
+
+        task.wait(0.15)
+    else
+        warn("Price not detected. No decision sent.")
+    end
+
+    task.wait(5)
+
+    Price = nil
+    LastFingerprint = GetFingerprint()
+
+    OnlineSellingProcessing = false
+end
+
+task.spawn(function()
+    while true do
+        if OnlineSellingEnabled and not OnlineSellingProcessing then
+            local Fingerprint = GetFingerprint()
+
+            if Fingerprint ~= LastFingerprint and Fingerprint ~= "||" then
+                LastFingerprint = Fingerprint
+                task.spawn(ProcessPhone)
+            end
+        end
+
+        task.wait(1)
+    end
+end)
+
+-- TOGGLE
+TabSell:CreateToggle({
+    Name = "Online Selling 🛢️🌐",
+    CurrentValue = false,
+    Flag = "OnlineSellingToggle",
+
+    Callback = function(Value)
+        OnlineSellingEnabled = Value
+
+        if OnlineSellingEnabled then
+            LastFingerprint = GetFingerprint()
+            print("Online Selling: ON")
+        else
+            print("Online Selling: OFF")
+        end
+    end,
+})
+
+-- COMPANY OIL 🏢🛢️
+
+TabSell:CreateSection("Company Oil 🏢🛢️")
+
+local CompanyEnabled = false
+local CompanyLoopRunning = false
+
+local CompanySellRemote = game:GetService("ReplicatedStorage")
+    .Packages.Knit.Services.CompanyOfferService.RF.Sell
+
+local function CompanyWait(Duration)
+    local StartTime = os.clock()
+
+    while CompanyEnabled and os.clock() - StartTime < Duration do
+        task.wait(0.5)
+    end
+
+    return CompanyEnabled
+end
+
+local function SellCompany(Value)
+    local Success, Result = pcall(function()
+        return CompanySellRemote:InvokeServer(Value)
+    end)
+
+    if Success then
+        print("Company Sell:", Value, "Success")
+    else
+        warn("Company Sell:", Value, "Failed:", Result)
+    end
+end
+
+TabSell:CreateToggle({
+    Name = "Sell For Company 💰🛢️",
+    CurrentValue = false,
+    Flag = "SellForCompany",
+
+    Callback = function(Value)
+        CompanyEnabled = Value
+
+        if Value then
+            if CompanyLoopRunning then
+                return
+            end
+
+            CompanyLoopRunning = true
+
+            task.spawn(function()
+
+                -- INITIAL DELAY
+                if CompanyWait(5) then
+
+                    while CompanyEnabled do
+
+                        -- CODE 1
+                        SellCompany(3)
+                        if not CompanyWait(180) then break end
+
+                        -- CODE 2
+                        SellCompany(2)
+                        if not CompanyWait(180) then break end
+
+                        -- CODE 3
+                        SellCompany(1)
+                        if not CompanyWait(180) then break end
+
+                    end
+                end
+
+                CompanyLoopRunning = false
+            end)
+
+        else
+            print("Company Selling: OFF")
+        end
+    end
+})
+
+-- Teleport 📍
+local TabTp = Window:CreateTab("TP 📍")
+
+-- Black Market
+TabTp:CreateButton({
+    Name = "Black Market 🏪🏴‍☠️",
+    Callback = function()
+
+        local success, err = pcall(function()
+            local Players = game:GetService("Players")
+            local Player = Players.LocalPlayer
+
+            local target = workspace
+                :WaitForChild("Stores")
+                :WaitForChild("Secret Shop")
+
+            local character = Player.Character or Player.CharacterAdded:Wait()
+            local root = character:WaitForChild("HumanoidRootPart")
+
+            root.CFrame = target:GetPivot() + Vector3.new(0, 8, 0)
+        end)
+
+        if success then
+            Rayfield:Notify({
+                Title = "Black Market 🏪🏴‍☠️",
+                Content = "Teleport berhasil ✅",
+                Duration = 1
+            })
+        else
+            warn(err)
+
+            Rayfield:Notify({
+                Title = "Black Market 🏪🏴‍☠️",
+                Content = "Lokasi tidak ditemukan ❌",
+                Duration = 1
+            })
+        end
+    end
+})
+
+-- Backroom
+TabTp:CreateButton({
+    Name = "Backroom 🚪☣️",
+    Callback = function()
+
+        local success, err = pcall(function()
+            local Players = game:GetService("Players")
+            local Player = Players.LocalPlayer
+
+            local character = Player.Character or Player.CharacterAdded:Wait()
+            local root = character:WaitForChild("HumanoidRootPart")
+
+            root.CFrame = CFrame.new(-178.86, 34.94, -4789.82)
+        end)
+
+        if success then
+            Rayfield:Notify({
+                Title = "Backroom 🚪☣️",
+                Content = "Teleport berhasil ✅",
+                Duration = 1
+            })
+        else
+            warn(err)
+
+            Rayfield:Notify({
+                Title = "Backroom 🚪☣️",
+                Content = "Teleport gagal ❌",
+                Duration = 1
+            })
+        end
+    end
+})
+
+-- TAB Shop 🏪
+local TabShop = Window:CreateTab("Shopping 🏪")
+
+-- SECTION
+TabShop:CreateSection("Drill Shop ⛏️🛒")
+
+-- BUY REMOTE
+local PurchaseRemote = game:GetService("ReplicatedStorage")
+    :WaitForChild("Packages")
+    :WaitForChild("Knit")
+    :WaitForChild("Services")
+    :WaitForChild("StoresService")
+    :WaitForChild("RE")
+    :WaitForChild("Purchase")
+
+-- SELECTED DRILLS
+local SelectedDrills = {}
+
+-- AUTO BUY STATE
+local AutoBuyDrill = false
+
+-- DROPDOWN
+TabShop:CreateDropdown({
+    Name = "Select Drill ⛏️✅",
+
+    Options = {
+        "Basic Drill (💵500)",
+        "Strong Drill (💵1.8K)",
+        "Enhanced Drill (💵3.6K)",
+        "Speed Drill (💵7.2K)",
+        "Reinforced Drill (💵12K)",
+        "Industrial Drill (💵20K)",
+        "Double Industrial Drill (💵30K)",
+        "Turbo Drill (💵80K)",
+        "Mega Drill (💵140K)",
+        "Mega Emerald Drill (💵400K)",
+        "Hell Drill (💵1.225M)",
+        "Plasma Drill (💵4.5M)",
+        "Huge Long Drill (💵40M)",
+        "Mega Plasma Drill (💵95M)",
+        "Multi Drill (💵280M)",
+        "Lava Drill (💵900M)",
+        "Ice Plasma Drill (💵2.4B)",
+        "Crystal Drill (💵9B)",
+        "Diamond Drill (💵27.5B)",
+        "Ruby Drill (💵85.5B)",
+        "Fusion Drill (💵187.5B)",
+        "Uranium Drill (💵437.5B)",
+        "Radium Drill (💵810B)",
+        "Palladium Drill (💵1.25T)",
+        "Thorium Drill (💵2.1T)",
+        "Barium Drill (💵3.6T)"
+    },
+
+    CurrentOption = {},
+
+    MultipleOptions = true,
+
+    Callback = function(Options)
+        SelectedDrills = Options
+    end
+})
+
+-- AUTO BUY TOGGLE
+TabShop:CreateToggle({
+    Name = "Auto Buy Drill ⛏️🔄",
+    CurrentValue = false,
+    Flag = "AutoBuyDrill",
+
+    Callback = function(Value)
+
+        AutoBuyDrill = Value
+
+        if AutoBuyDrill then
+
+            task.spawn(function()
+
+                while AutoBuyDrill do
+
+                    pcall(function()
+
+                        for _, drillText in pairs(SelectedDrills) do
+
+                            -- REMOVE NUMBER + PRICE
+                            local drillName = drillText
+                                :gsub("^%d+%.%s*", "")
+                                :gsub("%s*%b()", "")
+
+                            local args = {
+                                "DrillShop",
+                                drillName
+                            }
+
+                            PurchaseRemote:FireServer(unpack(args))
+
+                            task.wait(6)
+                        end
+
+                    end)
+
+                    task.wait()
+                end
+            end)
+        end
+    end,
+})
+
+-- SECTION
+TabShop:CreateSection("Refinery Shop 🏭🛒")
+
+-- SELECTED REFINERIES
+local SelectedRefineries = {}
+
+-- AUTO BUY STATE
+local AutoBuyRefinery = false
+
+-- DROPDOWN
+TabShop:CreateDropdown({
+    Name = "Select Refinery 🏭✅",
+
+    Options = {
+        "Basic Refinery (💵500)",
+        "Enchanced Refinery (💵2.5K)",
+        "Reinforced Refinery (💵6.25K)",
+        "Advanced Refinery (💵20K)",
+        "Plasma Refinery (💵50K)",
+        "Industrial Refinery (💵200K)",
+        "Energy Refinery (💵700K)",
+        "Mega Refinery (💵3M)",
+        "Quantum Refinery (💵5M)",
+        "Ice Refinery (💵8M)",
+        "Hell Refinery (💵16M)",
+        "Mega Quantum Refinery (💵90M)",
+        "Mega Energy Refinery (💵150M)",
+        "Lava Refinery (💵360M)",
+        "Crystal Refinery (💵600M)",
+        "Diamond Refinery (💵5B)",
+        "Ruby Refinery (💵50B)",
+        "Fusion Refinery (💵285B)",
+        "Uranium Refinery (💵625B)",
+        "Radium Refinery (💵1.1T)",
+        "Palladium Refinery (💵2T)",
+        "Thorium Refinery (💵3.4T)",
+        "Barium Refinery (💵5.5T)"
+    },
+
+    CurrentOption = {},
+
+    MultipleOptions = true,
+
+    Callback = function(Options)
+        SelectedRefineries = Options
+    end
+})
+
+-- AUTO BUY TOGGLE
+TabShop:CreateToggle({
+    Name = "Auto Buy Refinery 🏭🔄",
+    CurrentValue = false,
+    Flag = "AutoBuyRefinery",
+
+    Callback = function(Value)
+
+        AutoBuyRefinery = Value
+
+        if AutoBuyRefinery then
+
+            task.spawn(function()
+
+                while AutoBuyRefinery do
+
+                    pcall(function()
+
+                        for _, refineryText in pairs(SelectedRefineries) do
+
+                            -- REMOVE NUMBER + PRICE
+                            local refineryName = refineryText
+                                :gsub("^%d+%.%s*", "")
+                                :gsub("%s*%b()", "")
+
+                            local args = {
+                                "RefineryShop",
+                                refineryName
+                            }
+
+                            PurchaseRemote:FireServer(unpack(args))
+
+                            task.wait(6)
+
+                        end
+
+                    end)
+
+                    task.wait()
+
+                end
+            end)
+        end
+    end,
+})
+
+TabShop:CreateSection("Mystery Merchant 🔮🛒")
+
+local SelectedMerchants = {}
+local AutoBuyMerchant = false
+
+-- DISPLAY NAME → REAL PACK NAME
+local MerchantPackMap = {
+    ["Devil Pack (🛢️800K)"] = "Devil Pack",
+    ["Angel Pack (🛢️800K)"] = "Angel Pack",
+    ["Infinity Pack (🛢️1.5M)"] = "Infinity Pack"
+}
+
+-- MERCHANT DROPDOWN
+TabShop:CreateDropdown({
+    Name = "Select Pack 🔮📦",
+
+    Options = {
+        "Devil Pack (🛢️800K)",
+        "Angel Pack (🛢️800K)",
+        "Infinity Pack (🛢️1.5M)"
+    },
+
+    CurrentOption = {},
+    MultipleOptions = true,
+
+    Callback = function(Options)
+        SelectedMerchants = Options
+    end
+})
+
+-- AUTO BUY MERCHANT
+TabShop:CreateToggle({
+    Name = "Auto Buy Mystery Pack 🔮✅",
+    CurrentValue = false,
+    Flag = "AutoBuyMerchant",
+
+    Callback = function(Value)
+
+        AutoBuyMerchant = Value
+
+        if AutoBuyMerchant then
+
+            task.spawn(function()
+
+                while AutoBuyMerchant do
+
+                    pcall(function()
+
+                        for _, selectedName in pairs(SelectedMerchants) do
+
+                            -- AMBIL NAMA ASLI PACK
+                            local realPackName = MerchantPackMap[selectedName]
+
+                            if realPackName then
+
+                                local args = {
+                                    "MerchantShop",
+                                    realPackName
+                                }
+
+                                game:GetService("ReplicatedStorage")
+                                    :WaitForChild("Packages")
+                                    :WaitForChild("Knit")
+                                    :WaitForChild("Services")
+                                    :WaitForChild("StoresService")
+                                    :WaitForChild("RE")
+                                    :WaitForChild("Purchase")
+                                    :FireServer(unpack(args))
+
+                                task.wait(6)
+                            end
+                        end
+
+                    end)
+
+                    task.wait()
+                end
+            end)
+        end
+    end,
+})
+
+-- 🛰️ TAB: Webhooks
+local TabWebhooks = Window:CreateTab("Webhooks 📡")
+
+-- ===== SECTION: Account Detector =====
+TabWebhooks:CreateSection("Player Detector 👤")
+
+local HttpService = game:GetService("HttpService")
+
+local HttpRequest =
+    (syn and syn.request)
+    or (http and http.request)
+    or http_request
+    or request
+
+local WebhookURL = ""
+local OnlineDetector = false
+
+-- WEBHOOK INPUT
+TabWebhooks:CreateInput({
+    Name = "Webhook URL 🔗",
+    PlaceholderText = "Paste Discord Webhook URL",
+    RemoveTextAfterFocusLost = false,
+    Callback = function(value)
+        WebhookURL = tostring(value or "")
+
+        Rayfield:Notify({
+            Title = "Webhook URL 🔗",
+            Content = "Webhook Saved ✅",
+            Duration = 0.5
+        })
+    end,
+})
+
+-- ONLINE DETECTOR
+TabWebhooks:CreateToggle({
+    Name = "Online Detector 👤🟢",
+    CurrentValue = false,
+    Callback = function(state)
+
+        if state and WebhookURL == "" then
+            Rayfield:Notify({
+                Title = "Player Detector 👤",
+                Content = "Please Enter Webhook URL First ❌",
+                Duration = 0.5
+            })
+            return
+        end
+
+        OnlineDetector = state
+
+        if state then
+            Rayfield:Notify({
+                Title = "Player Detector 👤",
+                Content = "Online Detector Enabled 🟢",
+                Duration = 0.5
+            })
+
+            task.spawn(function()
+                while OnlineDetector do
+                    pcall(function()
+                        if HttpRequest then
+                            HttpRequest({
+                                Url = WebhookURL,
+                                Method = "POST",
+                                Headers = {
+                                    ["Content-Type"] = "application/json"
+                                },
+                                Body = HttpService:JSONEncode({
+                                    content = "@everyone\n\nPlayer Online 👤🟢"
+                                })
+                            })
+                        end
+                    end)
+
+                    task.wait(300) -- 5 menit
+                end
+            end)
+        else
+            Rayfield:Notify({
+                Title = "Account Detector 👤",
+                Content = "Online Detector Disabled 🔴",
+                Duration = 0.5
+            })
+        end
+    end
+})
+
+-- TEST WEBHOOK
+TabWebhooks:CreateButton({
+    Name = "Test Webhooks 🔗✅",
+    Callback = function()
+
+        if WebhookURL == "" then
+            Rayfield:Notify({
+                Title = "Webhooks 🔗❌",
+                Content = "Please Enter Webhook URL First",
+                Duration = 0.5
+            })
+            return
+        end
+
+        if HttpRequest then
+            local Success = pcall(function()
+                HttpRequest({
+                    Url = WebhookURL,
+                    Method = "POST",
+                    Headers = {
+                        ["Content-Type"] = "application/json"
+                    },
+                    Body = HttpService:JSONEncode({
+                        content = "@everyone\n\nWebhooks Berhasil 🟢✅"
+                    })
+                })
+            end)
+
+            Rayfield:Notify({
+                Title = Success and "Webhooks 🔗✅" or "Webhooks 🔗❌",
+                Content = Success and "Test Message Sent" or "Failed To Send Message",
+                Duration = 0.5
+            })
+        else
+            Rayfield:Notify({
+                Title = "Webhooks 🔗❌",
+                Content = "HTTP Request Not Supported",
+                Duration = 0.5
+            })
+        end
+    end
+})
+
+-- 🛠️ TAB: Misc 
+local TabMisc = Window:CreateTab("Misc 🛠️")
+
+-- WalkSpeed ⚡ FINAL CLEAN
+TabMisc:CreateSection("WalkSpeed 👟⚡")
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- ambil humanoid aman
+local function getHumanoid()
+    local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    return char:WaitForChild("Humanoid")
+end
+
+local humanoid = getHumanoid()
+local DefaultWalkSpeed = humanoid.WalkSpeed
+
+local desiredSpeed = DefaultWalkSpeed
+local walkSpeedEnabled = false
+
+-- update saat respawn
+LocalPlayer.CharacterAdded:Connect(function()
+    humanoid = getHumanoid()
+    DefaultWalkSpeed = humanoid.WalkSpeed
+
+    if walkSpeedEnabled then
+        task.wait()
+        humanoid.WalkSpeed = desiredSpeed
+    end
+end)
+
+-- 🔥 anti reset (smooth, ga ganggu UI)
+task.spawn(function()
+    while true do
+        if walkSpeedEnabled and humanoid then
+            if humanoid.WalkSpeed ~= desiredSpeed then
+                humanoid.WalkSpeed = desiredSpeed
+            end
+        end
+        task.wait(0.2)
+    end
+end)
+
+-- INPUT
+TabMisc:CreateInput({
+    Name = "Set WalkSpeed 👟⚡",
+    PlaceholderText = "Masukkan angka (max 1000)",
+    RemoveTextAfterFocusLost = false,
+    Callback = function(value)
+        local num = tonumber(value)
+        if num then
+            desiredSpeed = math.clamp(num, 0, 1000)
+
+            if walkSpeedEnabled and humanoid then
+                humanoid.WalkSpeed = desiredSpeed
+            end
+
+            Rayfield:Notify({
+                Title = "WalkSpeed 👟⚡",
+                Content = "Diset ke " .. desiredSpeed,
+                Duration = 0.25
+            })
+        end
+    end,
+})
+
+-- TOGGLE
+TabMisc:CreateToggle({
+    Name = "👟⚡ Walkspeed ON/OFF",
+    CurrentValue = false,
+    Callback = function(state)
+        walkSpeedEnabled = state
+
+        if humanoid then
+            if state then
+                humanoid.WalkSpeed = desiredSpeed
+            else
+                humanoid.WalkSpeed = DefaultWalkSpeed
+            end
+        end
+
+        Rayfield:Notify({
+            Title = "WalkSpeed 👟⚡",
+            Content = state and "Diaktifkan ✅" or "Dimatikan ❌",
+            Duration = 0.5
+        })
+    end
+})
+
+-- ===== SECTION: Instant Interact =====
+TabMisc:CreateSection("Instant Interact ⚡")
+
+TabMisc:CreateButton({
+    Name = "Activate Instant Interact ⚡",
+    Callback = function()
+        local count = 0
+
+        for _, v in ipairs(game:GetDescendants()) do
+            if v:IsA("ProximityPrompt") then
+                v.HoldDuration = 0
+                count += 1
+            end
+        end
+
+        Rayfield:Notify({
+            Title = "Instant Interact",
+            Content = "Activated ⚡ (" .. count .. " prompts)\nRejoin jika ingin menonaktifkan Instant Interact",
+            Duration = 0.5
+        })
+    end
+})
+
+-- ===== SECTION: Coordinate =====
+TabMisc:CreateSection("Coordinate 📍")
+
+local TweenService = game:GetService("TweenService")
+local player = game.Players.LocalPlayer
+
+local coordGui = nil
+local coordUpdating = false
+
+-- CREATE UI
+local function createCoordinateUI()
+    if coordGui then return end
+    
+    coordGui = Instance.new("ScreenGui", game.CoreGui)
+    
+    local main = Instance.new("Frame", coordGui)
+    main.Size = UDim2.new(0.42, 0, 0.28, 0)
+    main.Position = UDim2.new(0, 5, 0, 5) -- 🔥 KIRI ATAS POJOK
+    main.BackgroundColor3 = Color3.fromRGB(30,30,30)
+    main.BackgroundTransparency = 1
+    main.Active = true
+    main.Draggable = true
+    
+    local corner = Instance.new("UICorner", main)
+    corner.CornerRadius = UDim.new(0, 12)
+    
+    -- TEXT
+    local coordText = Instance.new("TextLabel", main)
+    coordText.Size = UDim2.new(1, -10, 0.45, 0)
+    coordText.Position = UDim2.new(0, 5, 0, 5)
+    coordText.BackgroundTransparency = 1
+    coordText.Text = "X: 0.00 | Y: 0.00 | Z: 0.00"
+    coordText.TextColor3 = Color3.fromRGB(0,255,0)
+    coordText.Font = Enum.Font.Code
+    coordText.TextSize = 15
+    coordText.TextWrapped = false
+    coordText.TextXAlignment = Enum.TextXAlignment.Left
+    coordText.TextTransparency = 1
+    
+    -- BUTTON
+    local copyBtn = Instance.new("TextButton", main)
+    copyBtn.Size = UDim2.new(0.9, 0, 0.4, 0)
+    copyBtn.Position = UDim2.new(0.05, 0, 0.55, 0)
+    copyBtn.BackgroundColor3 = Color3.fromRGB(0,0,0)
+    copyBtn.BackgroundTransparency = 1
+    copyBtn.Text = "Copy Coordinate"
+    copyBtn.TextColor3 = Color3.fromRGB(0,255,0)
+    copyBtn.Font = Enum.Font.Arcade
+    copyBtn.TextSize = 15
+    copyBtn.TextTransparency = 1
+    
+    local btnCorner = Instance.new("UICorner", copyBtn)
+    btnCorner.CornerRadius = UDim.new(0, 10)
+    
+    -- 🔥 FADE IN (1 DETIK)
+    TweenService:Create(main, TweenInfo.new(1), {
+        BackgroundTransparency = 0.25
+    }):Play()
+    
+    TweenService:Create(coordText, TweenInfo.new(1), {
+        TextTransparency = 0
+    }):Play()
+    
+    TweenService:Create(copyBtn, TweenInfo.new(1), {
+        TextTransparency = 0,
+        BackgroundTransparency = 0.4
+    }):Play()
+    
+    -- COPY (INSTANT)
+    copyBtn.MouseButton1Click:Connect(function()
+        local char = player.Character
+        if char and char:FindFirstChild("HumanoidRootPart") then
+            local pos = char.HumanoidRootPart.Position
+            local text = string.format("X: %.2f | Y: %.2f | Z: %.2f", pos.X, pos.Y, pos.Z)
+            
+            if setclipboard then
+                setclipboard(text)
+            end
+            
+            Rayfield:Notify({
+                Title = "Copy Coordinate 📍📋",
+                Content = text,
+                Duration = 0.5
+            })
+        end
+    end)
+    
+    -- UPDATE LOOP
+    coordUpdating = true
+    task.spawn(function()
+        while coordUpdating and coordGui do
+            local char = player.Character
+            if char and char:FindFirstChild("HumanoidRootPart") then
+                local pos = char.HumanoidRootPart.Position
+                coordText.Text = string.format(
+                    "X: %.2f | Y: %.2f | Z: %.2f",
+                    pos.X, pos.Y, pos.Z
+                )
+            end
+            task.wait(0.1)
+        end
+    end)
+end
+
+-- REMOVE UI
+local function removeCoordinateUI()
+    if not coordGui then return end
+    
+    local main = coordGui:FindFirstChildOfClass("Frame")
+    local coordText = main and main:FindFirstChildOfClass("TextLabel")
+    local copyBtn = main and main:FindFirstChildOfClass("TextButton")
+    
+    -- 🔥 FADE OUT (1 DETIK)
+    TweenService:Create(main, TweenInfo.new(1), {
+        BackgroundTransparency = 1
+    }):Play()
+    
+    if coordText then
+        TweenService:Create(coordText, TweenInfo.new(1), {
+            TextTransparency = 1
+        }):Play()
+    end
+    
+    if copyBtn then
+        TweenService:Create(copyBtn, TweenInfo.new(1), {
+            TextTransparency = 1,
+            BackgroundTransparency = 1
+        }):Play()
+    end
+    
+    task.delay(1, function()
+        coordUpdating = false
+        if coordGui then
+            coordGui:Destroy()
+            coordGui = nil
+        end
+    end)
+end
+
+-- TOGGLE
+TabMisc:CreateToggle({
+    Name = "Show Coordinate 📍",
+    CurrentValue = false,
+    Callback = function(state)
+        if state then
+            createCoordinateUI()
+            Rayfield:Notify({
+                Title = "Coordinate 📍",
+                Content = "Showing Coordinate 📍👀",
+                Duration = 0.5
+            })
+        else
+            removeCoordinateUI()
+            Rayfield:Notify({
+                Title = "Coordinate 📍",
+                Content = "Closing Coordinate 📍⛔",
+                Duration = 0.5
+            })
+        end
+    end
+})
+
+-- FPS Boost Area ⚡⚡
+
+local TabBoost = Window:CreateTab("FPS Boost ⚡")
+
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
+
+-- Pengaman: setiap tombol hanya bisa dijalankan satu kali.
+local FPS_Applied = {
+    Graphics = false,
+    Environment = false,
+    Effects = false,
+    Performance = false,
+    FPSCap = false,
+    Animation = false
+}
+
+local FPS_AutoOptimizeConnection = nil
+local FPS_AnimationConnections = {}
+local FPS_FrozenParts = {}
+
+local function FPS_Notify(title, content)
+    Rayfield:Notify({
+        Title = title,
+        Content = content,
+        Duration = 1
+    })
+end
+
+local function FPS_SafeSet(object, property, value)
+    pcall(function()
+        object[property] = value
+    end)
+end
+
+-- PLAYER PROTECTION
+local function FPS_IsPlayerCharacter(object)
+    local current = object
+
+    while current and current ~= Workspace do
+        if current:IsA("Model") then
+            if Players:GetPlayerFromCharacter(current) then
+                return true
+            end
+        end
+
+        current = current.Parent
+    end
+
+    return false
+end
+
+-- FREEZE ANIMATION
+local function FPS_FreezeObject(object)
+
+    if not object or not object.Parent then
+        return false
+    end
+
+    -- Jangan sentuh karakter player.
+    if FPS_IsPlayerCharacter(object) then
+        return false
+    end
+
+    -- Paksa seluruh part non-player menjadi Anchored.
+    if object:IsA("BasePart") then
+
+        if FPS_FrozenParts[object] then
+            return false
+        end
+
+        FPS_FrozenParts[object] = true
+        FPS_SafeSet(object, "Anchored", true)
+
+        return true
+    end
+
+    -- Hentikan animasi NPC.
+    if object:IsA("Animator") then
+
+        if FPS_AnimationConnections[object] then
+            return false
+        end
+
+        -- Cegah animasi baru dimainkan.
+        local success, connection = pcall(function()
+            return object.AnimationPlayed:Connect(function(track)
+                pcall(function()
+                    track:Stop(0)
+                end)
+            end)
+        end)
+
+        if success and connection then
+            FPS_AnimationConnections[object] = connection
+        end
+
+        -- Hentikan animasi yang sedang berjalan.
+        pcall(function()
+            for _, track in ipairs(object:GetPlayingAnimationTracks()) do
+                track:Stop(0)
+            end
+        end)
+
+        -- Bersihkan koneksi jika Animator dihapus.
+        pcall(function()
+            object.Destroying:Connect(function()
+
+                local oldConnection =
+                    FPS_AnimationConnections[object]
+
+                if oldConnection then
+                    oldConnection:Disconnect()
+                    FPS_AnimationConnections[object] = nil
+                end
+            end)
+        end)
+
+        return true
+    end
+
+    return false
+end
+
+local function FPS_ProcessAnimationObject(object)
+    FPS_FreezeObject(object)
+end
+
+-- GRAPHICS OPTIMIZATION
+local function FPS_OptimizeGraphicsObject(object)
+
+    if object:IsA("MeshPart") then
+        FPS_SafeSet(object, "TextureID", "")
+        FPS_SafeSet(object, "Material", Enum.Material.SmoothPlastic)
+        FPS_SafeSet(object, "CastShadow", false)
+        FPS_SafeSet(object, "Reflectance", 0)
+
+    elseif object:IsA("SpecialMesh") then
+        FPS_SafeSet(object, "TextureId", "")
+
+    elseif object:IsA("Texture")
+        or object:IsA("Decal")
+        or object:IsA("SurfaceAppearance") then
+
+        pcall(function()
+            object:Destroy()
+        end)
+
+        return
+
+    elseif object:IsA("BasePart") then
+        FPS_SafeSet(object, "Material", Enum.Material.SmoothPlastic)
+        FPS_SafeSet(object, "CastShadow", false)
+        FPS_SafeSet(object, "Reflectance", 0)
+    end
+end
+
+-- ENVIRONMENT OPTIMIZATION
+local function FPS_OptimizeEnvironmentObject(object)
+
+    if object:IsA("Sky") then
+        FPS_SafeSet(object, "SkyboxBk", "")
+        FPS_SafeSet(object, "SkyboxDn", "")
+        FPS_SafeSet(object, "SkyboxFt", "")
+        FPS_SafeSet(object, "SkyboxLf", "")
+        FPS_SafeSet(object, "SkyboxRt", "")
+        FPS_SafeSet(object, "SkyboxUp", "")
+        FPS_SafeSet(object, "SunTextureId", "")
+        FPS_SafeSet(object, "MoonTextureId", "")
+
+    elseif object:IsA("PostEffect") then
+        FPS_SafeSet(object, "Enabled", false)
+
+    elseif object:IsA("Terrain") then
+        FPS_SafeSet(object, "Decoration", false)
+        FPS_SafeSet(object, "WaterWaveSize", 0)
+        FPS_SafeSet(object, "WaterWaveSpeed", 0)
+        FPS_SafeSet(object, "WaterReflectance", 0)
+    end
+end
+
+-- EFFECTS OPTIMIZATION
+local function FPS_OptimizeEffectsObject(object)
+
+    if object:IsA("PointLight")
+        or object:IsA("SpotLight")
+        or object:IsA("SurfaceLight")
+        or object:IsA("ParticleEmitter")
+        or object:IsA("Trail")
+        or object:IsA("Beam")
+        or object:IsA("Smoke")
+        or object:IsA("Fire")
+        or object:IsA("Sparkles") then
+
+        FPS_SafeSet(object, "Enabled", false)
+    end
+end
+
+-- WORKSPACE OPTIMIZATION
+local function FPS_OptimizeWorkspaceObject(object)
+
+    if object:IsA("MeshPart") then
+        FPS_SafeSet(
+            object,
+            "RenderFidelity",
+            Enum.RenderFidelity.Performance
+        )
+
+        FPS_SafeSet(object, "CastShadow", false)
+
+    elseif object:IsA("BasePart") then
+        FPS_SafeSet(object, "CastShadow", false)
+    end
+end
+
+-- ANTI LAG
+local function FPS_OptimizeAntiLagObject(object)
+
+    if object:IsA("BasePart") then
+        FPS_SafeSet(object, "CastShadow", false)
+        FPS_SafeSet(object, "Reflectance", 0)
+
+    elseif object:IsA("PostEffect")
+        or object:IsA("PointLight")
+        or object:IsA("SpotLight")
+        or object:IsA("SurfaceLight")
+        or object:IsA("ParticleEmitter")
+        or object:IsA("Trail")
+        or object:IsA("Beam")
+        or object:IsA("Smoke")
+        or object:IsA("Fire")
+        or object:IsA("Sparkles") then
+
+        FPS_SafeSet(object, "Enabled", false)
+    end
+end
+
+-- AUTO OPTIMIZE NEW OBJECTS
+local function FPS_ProcessNewObject(object)
+
+    if FPS_Applied.Graphics then
+        FPS_OptimizeGraphicsObject(object)
+    end
+
+    if FPS_Applied.Environment then
+        FPS_OptimizeEnvironmentObject(object)
+    end
+
+    if FPS_Applied.Effects then
+        FPS_OptimizeEffectsObject(object)
+    end
+
+    if FPS_Applied.Performance then
+        FPS_OptimizeWorkspaceObject(object)
+        FPS_OptimizeAntiLagObject(object)
+    end
+
+    if FPS_Applied.Animation then
+        FPS_ProcessAnimationObject(object)
+    end
+end
+
+local function FPS_StartAutoOptimize()
+
+    if FPS_AutoOptimizeConnection then
+        return
+    end
+
+    FPS_AutoOptimizeConnection = game.DescendantAdded:Connect(function(object)
+        task.defer(FPS_ProcessNewObject, object)
+    end)
+end
+
+-- BUTTON 1: GRAPHICS OPTIMIZATION
+TabBoost:CreateButton({
+    Name = "Graphics Optimization 🖼️",
+    Callback = function()
+
+        if FPS_Applied.Graphics then
+            FPS_Notify(
+                "FPS Boost",
+                "Graphics Optimization Udah Aktif Sat 🗿."
+            )
+            return
+        end
+
+        FPS_Applied.Graphics = true
+
+        for _, object in ipairs(Workspace:GetDescendants()) do
+            FPS_OptimizeGraphicsObject(object)
+        end
+
+        for _, object in ipairs(Lighting:GetDescendants()) do
+            FPS_OptimizeGraphicsObject(object)
+        end
+
+        FPS_SafeSet(Lighting, "GlobalShadows", false)
+
+        FPS_StartAutoOptimize()
+
+        FPS_Notify(
+            "FPS Boost",
+            "Graphics Optimization ACTIVATED 😎."
+        )
+    end
+})
+
+-- BUTTON 2: ENVIRONMENT OPTIMIZATION
+TabBoost:CreateButton({
+    Name = "Environment Optimization 🌤️",
+    Callback = function()
+
+        if FPS_Applied.Environment then
+            FPS_Notify(
+                "FPS Boost",
+                "Environment Optimization Udah Aktif Blok🗿."
+            )
+            return
+        end
+
+        FPS_Applied.Environment = true
+
+        for _, object in ipairs(Workspace:GetDescendants()) do
+            FPS_OptimizeEnvironmentObject(object)
+        end
+
+        for _, object in ipairs(Lighting:GetDescendants()) do
+            FPS_OptimizeEnvironmentObject(object)
+        end
+
+        FPS_OptimizeEnvironmentObject(Workspace.Terrain)
+
+        FPS_SafeSet(Lighting, "Brightness", 0.25)
+
+        FPS_StartAutoOptimize()
+
+        FPS_Notify(
+            "FPS Boost",
+            "Environment Optimization ACTIVATED 😎."
+        )
+    end
+})
+
+-- BUTTON 3: EFFECTS OPTIMIZATION
+TabBoost:CreateButton({
+    Name = "Effects Optimization ✨",
+    Callback = function()
+
+        if FPS_Applied.Effects then
+            FPS_Notify(
+                "FPS Boost",
+                "Effects Optimization Udah Jalan Bre 🗿."
+            )
+            return
+        end
+
+        FPS_Applied.Effects = true
+
+        for _, object in ipairs(Workspace:GetDescendants()) do
+            FPS_OptimizeEffectsObject(object)
+        end
+
+        for _, object in ipairs(Lighting:GetDescendants()) do
+            FPS_OptimizeEffectsObject(object)
+        end
+
+        FPS_StartAutoOptimize()
+
+        FPS_Notify(
+            "FPS Boost",
+            "Effects Optimization ACTIVATED 😎."
+        )
+    end
+})
+
+-- BUTTON 4: PERFORMANCE OPTIMIZATION
+TabBoost:CreateButton({
+    Name = "Performance Optimization 🚀",
+    Callback = function()
+
+        if FPS_Applied.Performance then
+            FPS_Notify(
+                "FPS Boost",
+                "Performance Optimization Udah Jalan Wok 🗿."
+            )
+            return
+        end
+
+        FPS_Applied.Performance = true
+
+        for _, object in ipairs(Workspace:GetDescendants()) do
+            FPS_OptimizeWorkspaceObject(object)
+            FPS_OptimizeAntiLagObject(object)
+        end
+
+        for _, object in ipairs(Lighting:GetDescendants()) do
+            FPS_OptimizeAntiLagObject(object)
+        end
+
+        FPS_SafeSet(Lighting, "GlobalShadows", false)
+
+        FPS_StartAutoOptimize()
+
+        FPS_Notify(
+            "FPS Boost",
+            "Performance Optimization ACTIVATED 😎."
+        )
+    end
+})
+
+-- BUTTON 5: FPS CAP
+TabBoost:CreateButton({
+    Name = "Apply FPS Cap (60 FPS) 🎯",
+    Callback = function()
+
+        if FPS_Applied.FPSCap then
+            FPS_Notify(
+                "FPS Boost",
+                "FPS Udah Di Set Ke 60 Cik 🗿."
+            )
+            return
+        end
+
+        if typeof(setfpscap) ~= "function" then
+            FPS_Notify(
+                "FPS Boost",
+                "Delta Ngambek Gamau FPS Boost 🗿."
+            )
+            return
+        end
+
+        local success = pcall(function()
+            setfpscap(60)
+        end)
+
+        if success then
+            FPS_Applied.FPSCap = true
+
+            FPS_Notify(
+                "FPS Boost",
+                "FPS Set To 60 ⚡."
+            )
+        else
+            FPS_Notify(
+                "FPS Boost",
+                "Gagal menerapkan FPS Cap."
+            )
+        end
+    end
+})
+
+-- BUTTON 6: FREEZE ANIMATION
+TabBoost:CreateButton({
+    Name = "Freeze Animation 🧊",
+    Callback = function()
+
+        if FPS_Applied.Animation then
+            FPS_Notify(
+                "FPS Boost",
+                "Freeze Animation Dah Pernah Di Pake Tod 🗿."
+            )
+            return
+        end
+
+        FPS_Applied.Animation = true
+
+        local frozenCount = 0
+        local animatorCount = 0
+
+        for _, object in ipairs(Workspace:GetDescendants()) do
+
+            if not FPS_IsPlayerCharacter(object) then
+
+                if object:IsA("BasePart") then
+
+                    if FPS_FreezeObject(object) then
+                        frozenCount += 1
+                    end
+
+                elseif object:IsA("Animator") then
+
+                    if FPS_FreezeObject(object) then
+                        animatorCount += 1
+                    end
+
+                end
+            end
+        end
+
+        FPS_StartAutoOptimize()
+
+        FPS_Notify(
+            "Freeze Animation 🧊",
+            "Berhasil membekukan " .. frozenCount ..
+            " part dan memeriksa " .. animatorCount ..
+            " Animator non-player. Player tetap aman."
+        )
+    end
+})
+
+-- TOGGLE: BLACK SCREEN MODE 🌑
+
+local BlackScreenGui = nil
+local BlackScreenOriginalState = {}
+local CurrencyHUD = nil
+local OriginalHUDDisplayOrder = nil
+
+-- PHONE UI
+local PhoneGui = nil
+local OriginalPhoneDisplayOrder = nil
+
+local function SaveProperty(Object, Property)
+    local Success, Value = pcall(function()
+        return Object[Property]
+    end)
+
+    if Success then
+        BlackScreenOriginalState[Object] = BlackScreenOriginalState[Object] or {}
+        BlackScreenOriginalState[Object][Property] = Value
+    end
+end
+
+local function RestoreCurrencyHUD()
+
+    for Object, Properties in pairs(BlackScreenOriginalState) do
+        if Object and Object.Parent then
+            for Property, Value in pairs(Properties) do
+                pcall(function()
+                    Object[Property] = Value
+                end)
+            end
+        end
+    end
+
+    table.clear(BlackScreenOriginalState)
+
+    if CurrencyHUD and CurrencyHUD.Parent and OriginalHUDDisplayOrder ~= nil then
+        CurrencyHUD.DisplayOrder = OriginalHUDDisplayOrder
+    end
+
+    -- RESTORE PHONE UI
+    if PhoneGui and PhoneGui.Parent and OriginalPhoneDisplayOrder ~= nil then
+        PhoneGui.DisplayOrder = OriginalPhoneDisplayOrder
+    end
+
+    CurrencyHUD = nil
+    OriginalHUDDisplayOrder = nil
+
+    PhoneGui = nil
+    OriginalPhoneDisplayOrder = nil
+end
+
+TabBoost:CreateToggle({
+    Name = "Black Screen Mode 📱🌑",
+    CurrentValue = false,
+    Flag = "BlackScreenMode",
+
+    Callback = function(Value)
+
+        if Value then
+
+            if BlackScreenGui then
+                BlackScreenGui:Destroy()
+                BlackScreenGui = nil
+            end
+
+            RestoreCurrencyHUD()
+
+            local PlayerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+            local HUD = PlayerGui:WaitForChild("HUD", 5)
+            local Bottom = HUD and HUD:FindFirstChild("Bottom")
+            local Currencys = Bottom and Bottom:FindFirstChild("Currencys")
+
+            if not HUD or not HUD:IsA("ScreenGui") or not Currencys then
+                FPS_Notify(
+                    "Black Screen 🌑",
+                    "Currency HUD tidak ditemukan!"
+                )
+                return
+            end
+
+            CurrencyHUD = HUD
+            OriginalHUDDisplayOrder = HUD.DisplayOrder
+
+            -- PHONE UI DISPLAY ORDER
+            local Misc = PlayerGui:WaitForChild("Misc")
+            local Phone = Misc:WaitForChild("Phone")
+
+            -- Ambil ScreenGui induk Phone
+            local PhoneScreenGui = Phone:FindFirstAncestorWhichIsA("ScreenGui")
+
+            if PhoneScreenGui then
+                PhoneGui = PhoneScreenGui
+                OriginalPhoneDisplayOrder = PhoneScreenGui.DisplayOrder
+
+                PhoneScreenGui.DisplayOrder = 1000001
+            end
+
+            -- Sembunyikan semua UI kecuali Currency HUD
+            for _, Object in ipairs(HUD:GetDescendants()) do
+
+                local IsCurrency = Object == Currencys
+                    or Object:IsDescendantOf(Currencys)
+
+                local IsAncestor = Currencys:IsDescendantOf(Object)
+
+                if Object:IsA("GuiObject") then
+
+                    if not IsCurrency and not IsAncestor then
+                        SaveProperty(Object, "Visible")
+                        Object.Visible = false
+                    end
+
+                elseif Object:IsA("UIStroke") then
+
+                    if not IsCurrency and not IsAncestor then
+                        SaveProperty(Object, "Enabled")
+                        Object.Enabled = false
+                    end
+                end
+            end
+
+            -- Tampilkan Currency di atas Black Screen
+            HUD.DisplayOrder = 1000000
+
+            local ScreenGui = Instance.new("ScreenGui")
+            ScreenGui.Name = "FPS_BlackScreen"
+            ScreenGui.IgnoreGuiInset = true
+            ScreenGui.DisplayOrder = 999999
+            ScreenGui.ResetOnSpawn = false
+            ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+
+            local Frame = Instance.new("Frame")
+            Frame.Name = "BlackOverlay"
+            Frame.Size = UDim2.fromScale(1, 1)
+            Frame.Position = UDim2.fromScale(0, 0)
+            Frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+            Frame.BackgroundTransparency = 0
+            Frame.BorderSizePixel = 0
+            Frame.ZIndex = 1
+            Frame.Parent = ScreenGui
+
+            ScreenGui.Parent = PlayerGui
+            BlackScreenGui = ScreenGui
+
+            FPS_Notify(
+                "Black Screen 🌑",
+                "Layar Ireng ACTIVATED 🗿."
+            )
+
+        else
+
+            if BlackScreenGui then
+                BlackScreenGui:Destroy()
+                BlackScreenGui = nil
+            end
+
+            RestoreCurrencyHUD()
+
+            FPS_Notify(
+                "Normal Screen ☀️",
+                "Layar Menyala Abangkuh 😎."
+            )
+        end
+    end
+})
