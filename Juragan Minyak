@@ -26,12 +26,12 @@ local VirtualUser = game:GetService("VirtualUser")
 -- TAB Home 🏠
 local TabHome = Window:CreateTab("Home 🏠")
 
-TabHome:CreateLabel("Oil Empire V2.1 🏭🛢️")
+TabHome:CreateLabel("Oil Empire V2.5 🏭🛢️")
 
 TabHome:CreateSection("Changelog")
 
 TabHome:CreateParagraph({
-    Title = "Oil Empire V2.1 🏭🛢️",
+    Title = "Oil Empire V2.5 🏭🛢️",
     Content = [[
 🎉 Fitur Yang Tersedia:
 
@@ -43,8 +43,8 @@ TabHome:CreateParagraph({
 • Auto Sell 💰 
 -Checking Global Oil Price 💰🛢️
 -My Oil 🛢️
--Selling Oil 🛢️💰 (Selling Oil With Slider System)
--Oil Online Selling 📱🌐
+-Selling Oil 🛢️💰
+-Online Selling 📱🌐
 -Company Selling 🏢🛢️
 
 • Teleport 📍
@@ -54,8 +54,8 @@ TabHome:CreateParagraph({
 • Shopping 
 -Drill Shop ⛏️
 -Refinery Shop 🏭
--Mystery Shop 🔮
 -Black Market 🏪🏴‍☠️
+-Mystery Shop 🔮
 
 • Webhooks
 -Player Crash Detector 👤🟢
@@ -983,8 +983,11 @@ TabShop:CreateDropdown({
         "Uranium Drill (💵437.5B)",
         "Radium Drill (💵810B)",
         "Palladium Drill (💵1.25T)",
-        "Thorium Drill (💵2.1T)",
-        "Barium Drill (💵3.6T)"
+        "Thorium Drill (💵2.06T)",
+        "Barium Drill (💵3.6T)",
+        "Plutonium Drill (💵5.2T)",
+        "Amethyst Drill (💵9.1T)",
+        "Nebula Drill (💵12.75T)"
     },
 
     CurrentOption = {},
@@ -1073,10 +1076,13 @@ TabShop:CreateDropdown({
         "Ruby Refinery (💵50B)",
         "Fusion Refinery (💵285B)",
         "Uranium Refinery (💵625B)",
-        "Radium Refinery (💵1.1T)",
+        "Radium Refinery (💵1.05T)",
         "Palladium Refinery (💵2T)",
-        "Thorium Refinery (💵3.4T)",
-        "Barium Refinery (💵5.5T)"
+        "Thorium Refinery (💵3.38T)",
+        "Barium Refinery (💵5.5T)",
+        "Plutonium Refinery (💵9T)",
+        "Amethyst Refinery (💵12T)",
+        "Nebula Refinery (💵18T)"
     },
 
     CurrentOption = {},
@@ -1128,6 +1134,96 @@ TabShop:CreateToggle({
 
                     task.wait()
 
+                end
+            end)
+        end
+    end,
+})
+
+
+-- SECTION
+TabShop:CreateSection("Black Market Drill Shop ⚫🛒")
+
+-- BUY REMOTE
+local BlackMarketBuy = game:GetService("ReplicatedStorage")
+    :WaitForChild("Packages")
+    :WaitForChild("Knit")
+    :WaitForChild("Services")
+    :WaitForChild("BlackMarketService")
+    :WaitForChild("RF")
+    :WaitForChild("Buy")
+
+-- SELECTED DRILLS
+local SelectedBlackMarketDrills = {}
+
+-- AUTO BUY STATE
+local AutoBuyBlackMarketDrill = false
+
+-- DRILL ID
+local BlackMarketDrillIDs = {
+    ["Abyss Drill (⚫💵12K)"] = 4,
+    ["Plutonium Drill (⚫💵600)"] = 1,
+    ["Amethyst Drill (⚫💵1.5K)"] = 2,
+    ["Nebula Drill (⚫💵3.5K)"] = 3
+}
+
+-- DROPDOWN
+TabShop:CreateDropdown({
+    Name = "Select Black Market Drill ⚫✅",
+
+    Options = {
+        "Abyss Drill (⚫💵12K)",
+        "Plutonium Drill (⚫💵600)",
+        "Amethyst Drill (⚫💵1.5K)",
+        "Nebula Drill (⚫💵3.5K)"
+    },
+
+    CurrentOption = {},
+
+    MultipleOptions = true,
+
+    Callback = function(Options)
+        SelectedBlackMarketDrills = Options
+    end
+})
+
+-- AUTO BUY TOGGLE
+TabShop:CreateToggle({
+    Name = "Auto Buy Black Market Drill ⚫🔄",
+    CurrentValue = false,
+    Flag = "AutoBuyBlackMarketDrill",
+
+    Callback = function(Value)
+
+        AutoBuyBlackMarketDrill = Value
+
+        if AutoBuyBlackMarketDrill then
+
+            task.spawn(function()
+
+                while AutoBuyBlackMarketDrill do
+
+                    pcall(function()
+
+                        for _, drillText in pairs(SelectedBlackMarketDrills) do
+
+                            local drillID = BlackMarketDrillIDs[drillText]
+
+                            if drillID then
+
+                                local args = {
+                                    [1] = drillID
+                                }
+
+                                BlackMarketBuy:InvokeServer(unpack(args))
+
+                                task.wait(6)
+                            end
+                        end
+
+                    end)
+
+                    task.wait()
                 end
             end)
         end
@@ -1210,6 +1306,43 @@ TabShop:CreateToggle({
                     end)
 
                     task.wait()
+                end
+            end)
+        end
+    end,
+})
+
+-- BUY PERMAFROST DRILL
+local BuyPermaDrill = false
+
+TabShop:CreateToggle({
+    Name = "Buy Perma Drill (💵400T) 🔮",
+    CurrentValue = false,
+    Flag = "BuyPermaDrill",
+
+    Callback = function(Value)
+
+        BuyPermaDrill = Value
+
+        if BuyPermaDrill then
+
+            task.spawn(function()
+
+                while BuyPermaDrill do
+
+                    pcall(function()
+
+                        local args = {
+                            [1] = 5
+                        }
+
+                        game:GetService("ReplicatedStorage")
+                            .Packages.Knit.Services.MerchantService.RF.Buy
+                            :InvokeServer(unpack(args))
+
+                    end)
+
+                    task.wait(0.001)
                 end
             end)
         end
